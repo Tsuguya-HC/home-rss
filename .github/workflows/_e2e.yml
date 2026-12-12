@@ -17,7 +17,7 @@ env:
   # to be updated by hand together with the version.
   # renovate: datasource=github-releases depName=amacneil/dbmate
   DBMATE_VERSION: "2.39.0"
-  DBMATE_SHA256: "3e2c62735e0e63f3e5e4de6a3fa5c8a29ac9a34dcb8631a08d9589ab943ad9bd"
+  DBMATE_SHA256: "a11ed8783821c7b43bb00b5e9a25ff01114826576077c496907830d691ed7b5c"
 
 jobs:
   e2e:
