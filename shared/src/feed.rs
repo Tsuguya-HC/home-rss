@@ -76,8 +76,15 @@ pub fn parse_feed_bytes(body: &[u8]) -> Result<ParsedFeed> {
                     .as_ref()
                     .and_then(|c| c.body.clone())
                     .or_else(|| entry.summary.as_ref().map(|s| s.content.clone()));
-                let author = entry.authors.first().map(|a| a.name.clone());
-                let published_at = entry.published.or(entry.updated).map(|dt| dt.to_rfc3339());
+                let author = entry
+                    .authors
+                    .first()
+                    .and_then(|a| a.name.clone().or_else(|| a.email.clone()));
+                let published_at = entry
+                    .published
+                    .as_ref()
+                    .or(entry.updated.as_ref())
+                    .map(|dt| dt.timestamp().to_string());
                 // image_url は content より後に決める。本文 <img> フォールバックが
                 // 上の content を見るため (#145)。
                 let image_url = extract_image_url(entry, &entry_url, content.as_deref());
@@ -399,7 +406,24 @@ mod tests {
         assert_eq!(feed.entries[0].content.as_deref(), Some("world"));
         assert_eq!(
             feed.entries[0].published_at.as_deref(),
-            Some("2026-09-15T00:00:00+00:00")
+            Some("2026-09-15T00:00:00Z")
+        );
+    }
+
+    #[test]
+    fn author_without_name_falls_back_to_email() {
+        let xml = br#"<?xml version="1.0"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<id>urn:f</id><title>T</title><updated>2026-09-15T09:00:00+09:00</updated>
+<entry><id>urn:e</id><title>E</title><updated>2026-09-15T09:00:00+09:00</updated>
+<link href="https://example.com/e"/>
+<author><email>a@example.com</email></author></entry>
+</feed>"#;
+        let feed = parse_feed_bytes(xml).unwrap();
+        assert_eq!(feed.entries[0].author.as_deref(), Some("a@example.com"));
+        assert_eq!(
+            feed.entries[0].published_at.as_deref(),
+            Some("2026-09-15T00:00:00Z")
         );
     }
 
